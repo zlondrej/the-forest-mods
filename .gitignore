@@ -6,3 +6,6 @@ obj/
 dist/
 # The game's decompiled code (scripts/decompile.sh): Endnight's, kept local.
 decompiled/
+
+# Local notes for AI agents (the maintainer's rules)
+AGENTS.local.md
