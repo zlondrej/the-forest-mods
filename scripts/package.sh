@@ -24,7 +24,7 @@ cp "$ROOT/mod/ForestEntrypointFix/bin/Release/ForestEntrypointFix.dll" "$STAGE/B
 
 for plugin in "${PLUGINS[@]}"; do
   SRC="$ROOT/mod/$plugin"
-  dotnet build "$SRC" -c Release -nologo -v q -p:GameDir="$GAME_DIR"
+  dotnet build "$SRC" -c Release -nologo -v q -p:GameDir="$GAME_DIR" -p:Diagnostics=false # no temporary diagnostics
   mkdir -p "$STAGE/BepInEx/plugins/$plugin"
   cp "$SRC/bin/Release/$plugin.dll" "$STAGE/BepInEx/plugins/$plugin/"
   if [[ -f "$SRC/KNOWN_ISSUES.md" ]]; then cp "$SRC/KNOWN_ISSUES.md" "$STAGE/BepInEx/plugins/$plugin/"; fi

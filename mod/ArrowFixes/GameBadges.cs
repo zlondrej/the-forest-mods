@@ -29,7 +29,8 @@ namespace ArrowFixes
                 bone = Shape(hud, "bone");
             }
             catch (System.Exception e) { Plugin.Log.LogWarning($"Arrow icons: the game's stick/bone icons couldn't be read, drawn badges instead. {e.Message}"); }
-            Plugin.Log.LogInfo($"Arrow icons: the game's stick icon {(stick != null ? "found" : "not found (no badge on wooden)")}, bone icon {(bone != null ? "found" : "not found (drawn bone)")}");
+            if (stick == null || bone == null)
+                Plugin.Log.LogWarning($"Arrow icons: the game's stick icon {(stick != null ? "found" : "not found (no badge on wooden)")}, bone icon {(bone != null ? "found" : "not found (drawn bone)")}");
             ArrowIconTextures.UseMaterialBadges(stick, bone);
             ArrowIconTextures.PrepaintInBackground();
         }

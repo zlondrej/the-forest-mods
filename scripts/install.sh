@@ -41,7 +41,8 @@ cp "$ROOT/mod/ForestEntrypointFix/bin/Release/ForestEntrypointFix.dll" "$PATCHER
 echo "Installed ForestEntrypointFix to $PATCHER_DIR"
 
 for plugin in "${PLUGINS[@]}"; do
-  dotnet build "$ROOT/mod/$plugin" -c Release -nologo -v q -p:GameDir="$GAME_DIR"
+  # With the temporary diagnostics (left out of the release zip, see package.sh).
+  dotnet build "$ROOT/mod/$plugin" -c Release -nologo -v q -p:GameDir="$GAME_DIR" -p:Diagnostics=true
   mkdir -p "$GAME_DIR/BepInEx/plugins/$plugin"
   cp "$ROOT/mod/$plugin/bin/Release/$plugin.dll" "$GAME_DIR/BepInEx/plugins/$plugin/"
   echo "Installed $plugin to $GAME_DIR/BepInEx/plugins/$plugin"

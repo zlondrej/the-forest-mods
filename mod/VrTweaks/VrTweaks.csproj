@@ -6,7 +6,9 @@
     <RootNamespace>VrTweaks</RootNamespace>
     <LangVersion>latest</LangVersion>
     <Nullable>disable</Nullable>
-    <Version>1.1.0</Version>
+    <Version>1.2.0</Version>
+    <!-- Temporary diagnostics (scripts/install.sh passes -p:Diagnostics=true; the release zip leaves them out). -->
+    <DefineConstants Condition="'$(Diagnostics)' == 'true'">$(DefineConstants);DIAGNOSTICS</DefineConstants>
     <GenerateDocumentationFile>false</GenerateDocumentationFile>
     <CopyLocalLockFileAssemblies>false</CopyLocalLockFileAssemblies>
     <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>

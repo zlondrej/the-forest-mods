@@ -295,7 +295,6 @@ namespace VrTweaks
             player.Rotate(Vector3.up, turn, Space.World);
             vr.VROffsetTransform.Rotate(Vector3.up, -turn, Space.World);
             AlignView(vr.VRCameraRig, eye, eyeAt, heading);
-            Plugin.Log.LogInfo($"HeadPin: the character turned {turn:0}° to face where you look");
         }
 
         /// <summary>

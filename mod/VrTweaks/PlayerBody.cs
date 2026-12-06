@@ -57,8 +57,6 @@ namespace VrTweaks
         }
 
         private static readonly Dictionary<Renderer, Was> Changed = new Dictionary<Renderer, Was>();
-        private static int _drawn;
-        private static readonly List<string> ArmorDrawn = new List<string>(), ArmorLeftOut = new List<string>(); // for the log
 
         /// <summary>
         /// A few times per second: once per player (it is recreated on load), draw the body; or undraw it.
@@ -83,20 +81,15 @@ namespace VrTweaks
             {
                 // Meshes VR made shadows only after they were gone through (a new player's VR setup coming after it, an
                 // outfit's meshes made later): drawn too.
-                int before = _drawn;
                 foreach (var go in adapter.PlayerMeshesToDisable)
                     if (go)
                         foreach (var r in go.GetComponentsInChildren<Renderer>(true))
                             Draw(adapter, r);
-                if (_drawn != before) Plugin.Log.LogInfo($"PlayerBody: {_drawn - before} more body meshes drawn");
                 return;
             }
             _done = adapter;
             _drawnWith = settings;
             Changed.Clear();
-            ArmorDrawn.Clear();
-            ArmorLeftOut.Clear();
-            _drawn = 0;
             foreach (var go in adapter.PlayerMeshesToDisable)
                 if (go)
                     foreach (var r in go.GetComponentsInChildren<Renderer>(true))
@@ -104,8 +97,6 @@ namespace VrTweaks
             if (adapter.JointsOffsetTransform)
                 foreach (var r in adapter.JointsOffsetTransform.GetComponentsInChildren<MeshRenderer>(true))
                     if (r && IsArmor(r.transform) && !IsHeld(r.transform)) Draw(adapter, r);
-            Plugin.Log.LogInfo($"PlayerBody: {_drawn} body meshes drawn (armour: {Armor}, backpack: {Backpack}); armour drawn: "
-                               + $"{string.Join(", ", ArmorDrawn.ToArray())}; left out: {string.Join(", ", ArmorLeftOut.ToArray())}");
         }
 
         private static void Draw(VRPlayerAdapter adapter, Renderer r)
@@ -116,7 +107,6 @@ namespace VrTweaks
             {
                 bool drawn = Armor == ArmorShown.All || (Armor == ArmorShown.Limbs && OnLimb(r.transform));
                 Set(r, drawn, ShadowCastingMode.On); // left out: not even its shadow
-                (drawn ? ArmorDrawn : ArmorLeftOut).Add(r.name);
                 return;
             }
             if (r.shadowCastingMode != ShadowCastingMode.ShadowsOnly) return; // what VR draws anyway
@@ -129,7 +119,6 @@ namespace VrTweaks
             Changed[r] = new Was { Enabled = r.enabled, Mode = r.shadowCastingMode };
             r.enabled = enabled;
             r.shadowCastingMode = mode;
-            if (enabled) _drawn++;
         }
 
         /// <summary>Back to vanilla: every renderer as the game had it.</summary>
@@ -145,7 +134,6 @@ namespace VrTweaks
             Changed.Clear();
             HideHead();
             _done = null;
-            Plugin.Log.LogInfo("PlayerBody: body drawn as a shadow only");
         }
 
         /// <summary>Something held in a hand ("rightHandHeld", "leftHandHeld" and below), not worn.</summary>

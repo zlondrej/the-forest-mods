@@ -97,7 +97,6 @@ namespace VrTweaks
                 glider.SetParent(action.VRGliderTr, false);
                 glider.localPosition = Vector3.zero;
             }
-            if (inHand != _inHand) Plugin.Log.LogInfo($"GliderGrip: glider {(inHand ? "in the right hand" : "where VR has it")}");
             _inHand = inHand;
         }
     }

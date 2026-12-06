@@ -619,7 +619,6 @@ namespace VrTweaks
                 foreach (var curl in curls)
                     if (Id.GetValue(curl) is string id && id.StartsWith("VRLeft", StringComparison.Ordinal) && rights.TryGetValue(id.Substring(6), out var right))
                         Pairs.Add(new KeyValuePair<Component, Component>(curl, right));
-                Plugin.Log.LogInfo($"Handedness: {Pairs.Count} finger curls paired for mirrored hands");
                 return Pairs.Count > 0;
             }
         }

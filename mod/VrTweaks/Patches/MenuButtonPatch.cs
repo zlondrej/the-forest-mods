@@ -62,7 +62,6 @@ namespace VrTweaks
         private static bool _redirected;
 
         private static readonly System.Collections.Generic.List<Behaviour> Unblurred = new System.Collections.Generic.List<Behaviour>();
-        private static bool _blurSearched;
 
         /// <summary>
         /// Every frame. The VR pause menu is a screen in the world, seen through the eye camera: opened underwater, the
@@ -82,21 +81,10 @@ namespace VrTweaks
                     {
                         b.enabled = false;
                         Unblurred.Add(b);
-                        Plugin.Log.LogInfo($"MenuButton: {b.GetType().Name} on {b.name} off while the menu is open");
                     }
-                if (!_blurSearched && Unblurred.Count == 0 && AirHud.WaterVizNow() is WaterViz water && water && water.InWater)
-                {
-                    // Underwater and nothing found: say what the camera has, to find the effect.
-                    var names = new System.Collections.Generic.List<string>();
-                    foreach (var b in cam.GetComponentsInChildren<Behaviour>())
-                        if (b && b.enabled) names.Add($"{b.GetType().Name} ({b.name})");
-                    Plugin.Log.LogInfo($"MenuButton: no blur found on the eye camera; it has: {string.Join(", ", names.ToArray())}");
-                }
-                _blurSearched = true;
             }
             else
             {
-                _blurSearched = false;
                 if (Unblurred.Count == 0) return;
                 foreach (var b in Unblurred)
                     if (b) b.enabled = true;

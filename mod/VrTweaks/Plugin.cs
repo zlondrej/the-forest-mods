@@ -11,7 +11,7 @@ using UnityEngine;
 namespace VrTweaks
 {
     /// <summary>Fixes for The Forest VR (TheForestVR.exe). Every patch checks ForestVR.Enabled, so flat-screen is unaffected.</summary>
-    [BepInPlugin(Guid, "VR Tweaks", "1.1.0")]
+    [BepInPlugin(Guid, "VR Tweaks", "1.2.0")]
     public class Plugin : BaseUnityPlugin
     {
         public const string Guid = "forestmods.vrtweaks";
@@ -37,7 +37,9 @@ namespace VrTweaks
             ApplyVrOnly("BodyPlacement", () => BodyPlacement.Apply(harmony));
             ApplyVrOnly("BuildingRotation", () => BuildingRotationPatch.Apply(harmony));
             ApplyVrOnly("GliderGrip", () => GliderGrip.Apply(harmony));
+#if DIAGNOSTICS
             ApplyVrOnly("DropThrowDiagnostics", () => DropThrowDiagnostics.Apply(harmony));
+#endif
 
             Log.LogInfo(_airHud ? "UnderwaterAirBar: applied" : "UnderwaterAirBar: disabled in config");
 
@@ -242,8 +244,10 @@ namespace VrTweaks
                 try { PlayerBody.UpdateArms(); }
                 catch (Exception e) { Log.LogError($"PlayerBody: {e}"); _playerBody = false; }
             }
+#if DIAGNOSTICS
             try { DropThrowDiagnostics.Tick(); }
             catch (Exception e) { Log.LogError($"DropThrow: {e}"); }
+#endif
             try { BuildingRotationPatch.UpdateSign(); }
             catch (Exception e) { Log.LogError($"BuildingRotation: {e}"); }
             if (_menuBlur)

@@ -9,7 +9,7 @@ namespace MeatBadges
     /// Meat and small meat told apart in the HUD's item prompts (fire, drying rack, stew pot, door weights): an "L" or
     /// "S" badge on the meat icon. Flat-screen and VR.
     /// </summary>
-    [BepInPlugin(Guid, "Meat Badges", "1.0.0")]
+    [BepInPlugin(Guid, "Meat Badges", "1.0.1")]
     public class Plugin : BaseUnityPlugin
     {
         public const string Guid = "forestmods.meatbadges";

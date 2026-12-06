@@ -34,7 +34,8 @@ scripts/install.sh VrTweaks        # build and copy into the game (fails while t
 3. `gh release create v<version>` with the zip and release notes; the tag is lightweight. Releases so far:
    v1.0.0, v1.1.0.
 
-`DevCheats` and any temporary diagnostics stay out of releases.
+`DevCheats` and any temporary diagnostics stay out of releases: diagnostics go inside `#if DIAGNOSTICS`, which
+`install.sh` defines (`-p:Diagnostics=true`) and `package.sh` doesn't.
 
 ## The mods
 
@@ -140,8 +141,9 @@ scripts/install.sh VrTweaks        # build and copy into the game (fails while t
 ### Debugging
 - Testing happens in the game, by hand; the log is what comes back. One line per state change, not per frame
   (`ArrowFixes/Dbg.cs` logs only when a key's message changes), and name the values that decide the outcome.
-- For a bug that can't be reproduced here, ship a clearly marked TEMPORARY diagnostics patch (as
-  `DropThrowDiagnostics.cs`), and remove it once solved.
+- For a bug that can't be reproduced here, add a clearly marked TEMPORARY diagnostics patch (as
+  `DropThrowDiagnostics.cs`, inside `#if DIAGNOSTICS`), and remove it once solved. Remove the log lines added to
+  chase a problem once it's solved too; keep "applied", settings, warnings and errors.
 
 ## What has been learned about the game
 
@@ -245,5 +247,5 @@ scripts/install.sh VrTweaks        # build and copy into the game (fails while t
   VrTweaks still says 1.1.0; the next release would be 1.2.0.
 - Not yet tested in the game: the rehost fix, DevCheats.
 - Open: in multiplayer, tennis balls sometimes can't be dropped or thrown. `Patches/DropThrowDiagnostics.cs`
-  (temporary, `DropThrow:` log lines) is in to find out why. Remove it once solved, and keep it out of releases.
+  (temporary, `DropThrow:` log lines, installed builds only) is in to find out why. Remove it once solved.
 - Dropped: smooth physical crouch (tried, removed in `742ff25`).

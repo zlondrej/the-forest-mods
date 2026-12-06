@@ -7,7 +7,7 @@ using UnityEngine;
 
 namespace ArrowFixes
 {
-    [BepInPlugin(Guid, "Arrow Fixes", "1.0.0")]
+    [BepInPlugin(Guid, "Arrow Fixes", "1.0.1")]
     public class Plugin : BaseUnityPlugin
     {
         public const string Guid = "forestmods.arrowfixes";

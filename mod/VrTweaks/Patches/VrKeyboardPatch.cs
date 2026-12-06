@@ -180,8 +180,6 @@ namespace VrTweaks
             // No key events at all: SteamVR's text is all there is.
             var text = _events == 0 ? KeyboardText() : null;
             if (!string.IsNullOrEmpty(text)) _finalize?.Invoke(text);
-            Plugin.Log.LogInfo($"VrKeyboard: done after {_events} key events ({_fromEvent} with a character, " +
-                               $"{_fromSteamVr} with SteamVR text, whole text: {_wholeText})");
             _finalize = null;
             _onClosed.Invoke(null, new object[] { vrEvent });
         }

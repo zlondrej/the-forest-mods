@@ -1,3 +1,5 @@
+#if DIAGNOSTICS
+// Compiled only into installed test builds (scripts/install.sh), never into the release zip (scripts/package.sh).
 using System;
 using System.Linq;
 using System.Reflection;
@@ -75,3 +77,4 @@ namespace VrTweaks
         }
     }
 }
+#endif

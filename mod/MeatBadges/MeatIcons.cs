@@ -31,7 +31,6 @@ namespace MeatBadges
             var hud = Scene.HudGui;
             if (!hud || hud == _done || ItemDatabase.Items == null) return;
             _done = hud;
-            int large = 0, small = 0;
             foreach (var entry in hud.GetComponentsInChildren<ItemListWidgetEntry>(true))
             {
                 if (!entry || entry._itemIds == null || entry._itemIds.Length != 1) continue;
@@ -41,10 +40,7 @@ namespace MeatBadges
                 var icon = Badged(texture.mainTexture, letter);
                 if (!icon) continue;
                 texture.mainTexture = icon;
-                if (letter == "S") small++;
-                else large++;
             }
-            Plugin.Log.LogInfo($"MeatIcons: size badges on {large} meat and {small} small meat icons");
         }
 
         /// <summary>"L" for meat, "S" for small meat, by item name ("GenericMeat", "SmallGenericMeat"); else null.</summary>

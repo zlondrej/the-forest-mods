@@ -333,7 +333,6 @@ namespace VrTweaks
                 e2.Add(p2 - p0);
                 outward.Add(crossIsFront ? cross : -cross);
             }
-            Plugin.Log.LogInfo($"InnerTorso: {r.name} is filled ({a.Count} triangles around the neck)");
             return new Shape { A = a.ToArray(), E1 = e1.ToArray(), E2 = e2.ToArray(), Out = outward.ToArray() };
         }
 
@@ -627,8 +626,6 @@ namespace VrTweaks
             torso.triangles = outTriangles.ToArray();
             torso.RecalculateNormals();
             torso.RecalculateBounds();
-            Plugin.Log.LogInfo($"InnerTorso: made from {b.Name}, swelled out to {shapes.Count} outfit(s): "
-                               + $"{outVertices.Count} vertices, {outTriangles.Count / 3} triangles");
             return torso;
         }
 
