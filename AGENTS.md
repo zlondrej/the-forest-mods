@@ -32,7 +32,7 @@ scripts/install.sh VrTweaks        # build and copy into the game (fails while t
 1. Bump the mod's version in `Plugin.cs` (`[BepInPlugin]`) and its `.csproj`.
 2. `scripts/package.sh` → `dist/ForestMods-<commit>.zip`; rename to `ForestMods-<version>.zip`.
 3. `gh release create v<version>` with the zip and release notes; the tag is lightweight. Releases so far:
-   v1.0.0, v1.1.0.
+   v1.0.0, v1.1.0, v1.2.0.
 
 `DevCheats` and any temporary diagnostics stay out of releases: diagnostics go inside `#if DIAGNOSTICS`, which
 `install.sh` defines (`-p:Diagnostics=true`) and `package.sh` doesn't.
@@ -241,10 +241,9 @@ scripts/install.sh VrTweaks        # build and copy into the game (fails while t
 
 ## Where things stand (December 2026)
 
-- Latest release: **v1.1.0** (`3a42070`). On `main` since then, unreleased: DevCheats, and VrTweaks: sled and
-  glider view and arms, the glider in the hands and its flight path, filling a pot and hard landings in first person,
-  the body after a rehost, the rebreather, scene ends, the pause menu button, climbing, the arms with the mat open.
-  VrTweaks still says 1.1.0; the next release would be 1.2.0.
+- Latest release: **v1.2.0** (`dbf2dfe`): VrTweaks 1.2.0, ArrowFixes and MeatBadges 1.0.1. Releases so far:
+  v1.0.0, v1.1.0, v1.2.0. DevCheats is on `main` but never released.
+- Open: in flight the view feels too far forward (it is at the head joint, as flat-screen's camera).
 - Not yet tested in the game: the rehost fix, DevCheats.
 - Open: in multiplayer, tennis balls sometimes can't be dropped or thrown. `Patches/DropThrowDiagnostics.cs`
   (temporary, `DropThrow:` log lines, installed builds only) is in to find out why. Remove it once solved.
