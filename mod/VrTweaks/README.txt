@@ -19,10 +19,13 @@ WHAT IT DOES
     (vanilla VR's "theatre mode"; filling a pot had no scene at all, the body crouched away from your view). Your
     headset turns the view; its position follows the character's head, smoothed so the animation's small movements
     don't shake it. Your body is visible (not the head). On a rope you look around and lean freely, at the
-    character's height.
-  - Pause menu: a short press of the inventory button opens the pause menu where the inventory can't open
-    (underwater, hanging in the cave, during animations), as Esc does in flat-screen. Holding it still opens the
-    quick select.
+    character's height. When a scene ends, the view stays where it is and the character turns to face where you
+    look (out of a cave passage or off a rope it faced the scene's own way).
+  - Pause menu: a short press of the inventory button opens the pause menu where the inventory can't open for a
+    while (swimming or diving, hanging in the cave, scenes and other animations, on a rope or climbing wall, steering
+    the raft), as Esc does in flat-screen. Where it is shut only for a moment (mid-jump, wading, drawing the bow) the
+    press does nothing, as in vanilla. Holding it still opens the quick select. Opened underwater, the menu isn't
+    blurred by the underwater view.
   - Auto-run: once you run out of stamina, stamina regenerates while you keep walking with the stick fully forward
     (in vanilla you had to ease off the stick first). To sprint again, ease off and push the stick again, as before.
     Not on ropes, where holding sprint while exhausted doesn't regenerate stamina, as in flat-screen.
@@ -31,17 +34,24 @@ WHAT IT DOES
   - Throwing (spear, molotov, bombs, rocks, balls) only throws when you release the throw trigger. Vanilla also
     threw when you pressed it while your hand was moving, e.g. backwards while winding up.
   - Ropes: sprint + stick down starts the fast slide, as in flat-screen (vanilla VR almost never started it).
-  - Your body is drawn (torso and legs, with clothes, armour and backpack; not the head: a bare torso, closed over
+  - Your body is drawn (torso and legs, with clothes, armour and backpack; not the head or the rebreather, whose
+    mouthpiece is shown in front of your eyes instead; a bare torso, closed over
     the neck, is drawn inside the clothes and fills loose ones, so you see skin through the collar, not into the
-    body), with the outfit's own arms and hands instead of the VR hands. Vanilla VR only draws its shadow. It stands
+    body), with the outfit's own arms and hands instead of the VR hands, also with the inventory mat open (in the
+    caves too, where it opens in a room of its own). Vanilla VR only draws its shadow. It stands
     upright with its head under yours (vanilla leaned it forward, more so when you looked down); leaning in your
-    room still leans it. Knocked down by an explosion, you see it through the character's eyes as it is thrown back
-    and gets up (vanilla kept the view and the arms at your headset and controllers, away from the body). Riding the
+    room still leans it. Climbing with the climbing axe (or on a rope), it faces the wall as the animation has it,
+    whichever way you look. Knocked down by an explosion, you see it through the character's eyes as it is thrown back
+    and gets up (vanilla kept the view and the arms at your headset and controllers, away from the body); the same
+    when a hard landing hurts and it crouches from the blow. Riding the
     turtle shell, it sits on the shell as the animation has it, arms included, with its head drawn below you
     (instead of reaching up for your controllers). Pulling a sled or flying the hang glider, your view is at the
     character's head as in the first-person scenes (the headset only turns it: walking about your room doesn't
     move it away from the body), and the body stays as the game has it (turning it with your head turned the sled),
-    its arms holding on as the animation has them (holding the glider on foot too).
+    its arms holding on as the animation has them; after landing the view is back at the character's head, facing
+    its way. Carrying the glider on foot, the body follows you as usual, the glider in its hands as in flat-screen
+    (vanilla VR hung it in front of the hips for your own hands to reach). After a turn in flight, the glider flies
+    where it points within a moment (in vanilla it slid sideways for seconds, more so at top speed).
   - Handedness: the bow (crossbow, slingshot) follows only the "right handed bow" option; vanilla also put it in the
     left hand with left-handed weapons. The quick-select backpack always opens in the left hand (the held weapon
     moves to the right hand meanwhile). With the hands mirrored (bow in the left hand, or left-handed weapons), the

@@ -36,6 +36,7 @@ namespace VrTweaks
             ApplyVrOnly("SpineFollowsNeck", () => SpinePatch.Apply(harmony));
             ApplyVrOnly("BodyPlacement", () => BodyPlacement.Apply(harmony));
             ApplyVrOnly("BuildingRotation", () => BuildingRotationPatch.Apply(harmony));
+            ApplyVrOnly("GliderGrip", () => GliderGrip.Apply(harmony));
             ApplyVrOnly("DropThrowDiagnostics", () => DropThrowDiagnostics.Apply(harmony));
 
             Log.LogInfo(_airHud ? "UnderwaterAirBar: applied" : "UnderwaterAirBar: disabled in config");
@@ -137,7 +138,7 @@ namespace VrTweaks
             Bind(ImmersiveCamera.Case.HangingInCave, "Waking up hanging upside down in the cave");
             Bind(ImmersiveCamera.Case.Death, "Dying (falling, drowning, killed)");
             _immersive[ImmersiveCamera.Case.Knockdown] = Config.Bind("ImmersiveCamera", nameof(ImmersiveCamera.Case.Knockdown), true,
-                "Knocked down by an explosion: true = first person, seen through the character's eyes as it is thrown back and gets up; false = the view stays with your headset, as vanilla VR; with [PlayerBody] Visible, your body is thrown back from where it stood, its arms moved by the animation instead of reaching for the controllers, its head drawn once clear of your eyes.");
+                "Knocked down by an explosion, or hurt by a hard landing: true = first person, seen through the character's eyes as it is thrown back and gets up (or crouches from the landing); false = the view stays with your headset, as vanilla VR; with [PlayerBody] Visible, your body is thrown back from where it stood, its arms moved by the animation instead of reaching for the controllers, its head drawn once clear of your eyes.");
 
             _rotationSmoothing = Config.Bind("ImmersiveCamera", "RotationSmoothing", HeadPin.RotationSmoothing,
                 "Seconds the pinned view takes to follow the character's head rotation (smooths its small animated movements); 0 = no smoothing.");
@@ -245,6 +246,11 @@ namespace VrTweaks
             catch (Exception e) { Log.LogError($"DropThrow: {e}"); }
             try { BuildingRotationPatch.UpdateSign(); }
             catch (Exception e) { Log.LogError($"BuildingRotation: {e}"); }
+            if (_menuBlur)
+            {
+                try { MenuButtonPatch.UpdateMenuBlur(); }
+                catch (Exception e) { Log.LogError($"MenuButton: {e}"); _menuBlur = false; }
+            }
             if (Time.unscaledTime < _nextTick) return;
             _nextTick = Time.unscaledTime + 0.5f;
             if (_airHud)
@@ -259,7 +265,7 @@ namespace VrTweaks
             }
         }
 
-        private bool _playerBody = true;
+        private bool _playerBody = true, _menuBlur = true;
 
         private static bool Apply(Harmony harmony, string key, params Type[] patchClasses)
         {

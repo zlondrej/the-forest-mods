@@ -161,9 +161,32 @@ namespace VrTweaks
         // a shadow: the bare arms with hands for short sleeves (char_arms_GEO1, VRPlayerAdapter.defaultPlayerArms),
         // just the hands for long sleeves (char_arms_JustHands_GEO). The one the outfit wears is drawn instead of the
         // VR hands (same skeleton, so the same finger poses; both drawn, the hands would overlap): forearms with short
-        // sleeves, hands that bend at the wrist with either. In the world view only: the inventory draws the VR hands
-        // on its own layer. The watch is its own object on the left hand bone, drawn either way.
+        // sleeves, hands that bend at the wrist with either. In the world view, and with the inventory mat open (in the
+        // caves the mat opens in a room of its own whose view leaves out the arms' layer: the VR hands are moved to one
+        // it draws, VRInventoryTreeDisabler, and the arms go there too meanwhile). The watch is its own object on the
+        // left hand bone, drawn either way.
         private static VRPlayerAdapter _armsAdapter;
+        private static Renderer _relayered; // arms moved to the VR hands' layer, with their own layer
+        private static int _ownLayer;
+
+        private static bool Sees(Camera cam, int layer) => (cam.cullingMask & (1 << layer)) != 0;
+
+        /// <summary>These arms on this layer (-1: their own); any others back on their own.</summary>
+        private static void SetArmsLayer(Renderer arms, int layer)
+        {
+            if (_relayered && (_relayered != arms || layer < 0))
+            {
+                _relayered.gameObject.layer = _ownLayer;
+                _relayered = null;
+            }
+            if (!arms || layer < 0) return;
+            if (_relayered != arms)
+            {
+                _relayered = arms;
+                _ownLayer = arms.gameObject.layer;
+            }
+            arms.gameObject.layer = layer;
+        }
         private static bool _torsoFailed;
         private static Renderer _justHands, _drawnArms;
         private static bool _armsSwitchedOn; // the bare arms switched back on here (see UpdateArms)
@@ -190,6 +213,7 @@ namespace VrTweaks
             {
                 _armsAdapter = adapter;
                 _drawnArms = null; // a new player: as the game set it up
+                _relayered = null;
                 _armsSwitchedOn = false;
                 _justHands = adapter ? FindRenderer(adapter, "char_arms_JustHands_GEO") : null;
             }
@@ -197,8 +221,10 @@ namespace VrTweaks
             var hands = adapter.VRPlayerHands;
             var vr = LocalPlayer.vrPlayerControl;
             Renderer worn = null;
-            if (Drawn && _done && hands.gameObject.activeInHierarchy && vr && !vr.useGhostMode && LocalPlayer.Inventory
-                && LocalPlayer.Inventory.CurrentView == TheForest.Items.Inventory.PlayerInventory.PlayerViews.World)
+            var view = LocalPlayer.Inventory ? LocalPlayer.Inventory.CurrentView : TheForest.Items.Inventory.PlayerInventory.PlayerViews.Pause;
+            bool mat = view == TheForest.Items.Inventory.PlayerInventory.PlayerViews.Inventory;
+            if (Drawn && _done && hands.gameObject.activeInHierarchy && vr && !vr.useGhostMode
+                && (view == TheForest.Items.Inventory.PlayerInventory.PlayerViews.World || mat))
             {
                 var arms = adapter.defaultPlayerArms;
                 if (arms && _justHands && !arms.gameObject.activeSelf && !_justHands.gameObject.activeSelf
@@ -212,6 +238,14 @@ namespace VrTweaks
                 if (arms && arms.gameObject.activeInHierarchy) worn = arms;
                 else if (_justHands && _justHands.gameObject.activeInHierarchy) worn = _justHands;
             }
+            var cam = LocalPlayer.MainCam;
+            int armsLayer = -1;
+            if (worn && mat && cam && !Sees(cam, worn == _relayered ? _ownLayer : worn.gameObject.layer))
+            {
+                if (Sees(cam, hands.gameObject.layer)) armsLayer = hands.gameObject.layer; // the caves' mat room
+                else worn = null;
+            }
+            SetArmsLayer(worn, armsLayer);
             if (!worn && _armsSwitchedOn && adapter.defaultPlayerArms)
             {
                 adapter.defaultPlayerArms.gameObject.SetActive(false); // as VR's setup had them
@@ -239,7 +273,7 @@ namespace VrTweaks
             bool show = false;
             var vr = LocalPlayer.vrPlayerControl;
             var setup = LocalPlayer.ScriptSetup;
-            if (adapter && adapter == _done && !BodyView.Shown && ImmersiveCamera.AnimatedBody && vr && vr.VRCamera
+            if (adapter && adapter == _done && !BodyView.Shown && ImmersiveCamera.AnimatedBody && !ImmersiveCamera.CarryingGlider && vr && vr.VRCamera
                 && setup && setup.headJnt)
             {
                 float distance = Vector3.Distance(setup.headJnt.position, vr.VRCamera.position);

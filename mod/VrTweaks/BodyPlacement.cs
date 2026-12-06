@@ -23,7 +23,8 @@ namespace VrTweaks
     /// animation throws it from there, or sits it on the shell.
     /// Between frames it stays placed (ConstrainPostfix), so what is held is where it is drawn when the game checks it.
     /// Not in scenes (the theatre or the immersive camera take the skeleton), nor with a sled or the hang glider (they
-    /// hang from the skeleton), nor with the body not drawn.
+    /// hang from the skeleton), nor climbing a cliff or wall with the climbing axe (the body faces the wall as the
+    /// animation has it, as on a rope), nor with the body not drawn.
     /// </summary>
     internal static class BodyPlacement
     {
@@ -155,7 +156,7 @@ namespace VrTweaks
                 _placed = false;
             }
             bool applies = PlayerBody.Drawn && joints && root && head && spine && vr.VROffsetTransform
-                           && joints.parent == vr.VROffsetTransform && !InScene(vr) && !Riding();
+                           && joints.parent == vr.VROffsetTransform && !InScene(vr) && !Riding() && !Climbing();
             if (!applies)
             {
                 if (_placed && joints && joints.parent == vr.VROffsetTransform) joints.localPosition = Vector3.zero;
@@ -172,7 +173,7 @@ namespace VrTweaks
             var spineAtBase = spine.position;
 
             float dt = Mathf.Max(Time.deltaTime, 1e-4f);
-            bool hold = ImmersiveCamera.AnimatedBody; // stays where it stood
+            bool hold = ImmersiveCamera.AnimatedBody && !ImmersiveCamera.CarryingGlider; // stays where it stood
             float headYaw = Yaw(head);
             var eyes = LevelEyes(head);
             if (!_placed)
@@ -254,15 +255,25 @@ namespace VrTweaks
         private static float Smooth01(float t) => t * t * (3f - 2f * t);
 
         /// <summary>
-        /// Pulling a sled or holding the hang glider: they hang from the skeleton (the sled under the sled hinge's
-        /// parent, the glider from char_Hips/VRGliderPos), so turning the body with your head turned them (the sled
-        /// then dragged back). The skeleton stays as the game has it.
+        /// Pulling a sled or flying the hang glider: the sled hangs from the skeleton (under the sled hinge's parent), so
+        /// turning the body with your head turned it (and dragged it back); in flight the view is pinned to the head.
+        /// The skeleton stays as the game has it. (Carrying the glider on foot, the body follows you as usual.)
         /// </summary>
         private static bool Riding()
         {
             var fps = LocalPlayer.FpCharacter;
             var anim = LocalPlayer.AnimControl;
-            return (fps && fps.PushingSled) || (anim && (anim.doSledPushMode || anim.holdingGlider || anim.flyingGlider));
+            return (fps && fps.PushingSled) || (anim && (anim.doSledPushMode || anim.flyingGlider));
+        }
+
+        /// <summary>
+        /// On a rope, or climbing a cliff or a cave wall with the climbing axe (no scene: the game's climbing mode, its
+        /// onRope flag set too): the body hangs on the wall as the animation has it.
+        /// </summary>
+        private static bool Climbing()
+        {
+            var anim = LocalPlayer.AnimControl;
+            return anim && (anim.onRope || anim.cliffClimb);
         }
 
         /// <summary>Scenes (theatre mode or immersive camera) and the plane crash: the skeleton is theirs.</summary>

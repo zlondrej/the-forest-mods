@@ -53,8 +53,10 @@ namespace VrTweaks
             _shown = true;
         }
 
-        // Head pieces (the head itself, hoods, hair, beards, face details): they would block the view.
-        private static readonly string[] HeadParts = { "head", "hair", "beard", "eyelash", "eyebrow", "eye", "teeth", "mask" };
+        // Head pieces (the head itself, hoods, hair, beards, face details): they would block the view. Also the
+        // rebreather (char_Rebreather_mod, worn over the face): VR shows its mouthpiece in front of the eye camera
+        // instead (MainCamNew/mouthpiece), as flat-screen does.
+        private static readonly string[] HeadParts = { "head", "hair", "beard", "eyelash", "eyebrow", "eye", "teeth", "mask", "rebreather" };
 
         internal static bool IsHead(string name)
         {

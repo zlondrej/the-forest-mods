@@ -44,7 +44,7 @@ scripts/install.sh VrTweaks        # build and copy into the game (fails while t
 - **MeatBadges** (flat and VR): "L"/"S" badges on meat and small meat icons.
 - **VrTweaks** (VR only; every patch is skipped in the flat-screen game). Main pieces:
   - `Patches/ImmersiveCamera.cs`: scripted scenes in first person instead of vanilla's "theatre" screen, per scene
-    setting. Also the sled and glider view, the knockdown, filling a pot (played as drinking), and
+    setting. Also the sled and glider view, the knockdown and hard landings, filling a pot (played as drinking), and
     `AnimatedBody`, which decides when the body's arms follow the animation instead of the controllers.
   - `Patches/HeadPin.cs`: holds the view at the character's head (headset only turns it) while a scene or ride
     lasts; optionally reparents the VR skeleton to the player for scenes.
@@ -55,7 +55,7 @@ scripts/install.sh VrTweaks        # build and copy into the game (fails while t
     outfits and closed over the neck with a thin-plate-spline lid, so looking down through a collar shows skin, not
     the inside of the body. Rebuilt when the outfit changes.
   - `BodyPlacement.cs`, `Patches/SpinePatch.cs`: the body stands upright under your head, turns after your head
-    does, sits back from your eyes; not applied while riding the sled or glider.
+    does, sits back from your eyes; not applied while riding the sled or glider, or climbing.
   - `Patches/HandednessPatch.cs`: bow follows only the bow option, backpack in the left hand, arms reach for their own
     side's controller, elbows down.
   - Smaller fixes: `AutoRunStaminaPatch`, `SprintThresholdPatch`, `RopeSlidePatch`, `ThrowOnReleasePatch`,
@@ -176,12 +176,26 @@ scripts/install.sh VrTweaks        # build and copy into the game (fails while t
 - Knockdown (`knockedDown`) and filling a pot have no theatre in vanilla VR; the mod turns them into first-person
   cases. Drinking's end is `FpCharacter.drinking` dropping.
 - The VR pause menu is a camera rendering into a texture on a world screen `VR_PauseMenu`, appearing a frame or two
-  after it opens.
+  after it opens. It is seen through the eye camera, so its underwater effects (`UnderWaterPostEffect`,
+  `WaterBlurEffect`) blurred it until switched off while it is open.
+- Releasing a pinned view must put the rig back in the same frame. Waiting a frame let
+  `VRPlayerControl.RoomScaleCameraAlign` (LateUpdate) see the restored rig over 105° from the character and turn the
+  player, which turned a player-relative continuation with it (cave passages leave the character facing back the
+  way it came: the view came back turned ~180°). Continue in world terms, relative to the player only if teleported.
+- Hard landings play the base-layer state `landHeavy` (`playerAnimatorControl.landHeavyHash`), no ghost mode.
+- In the caves the inventory mat opens in a room of its own (`VRInventoryTreeDisabler`, "fake cave"): the eye camera's
+  culling mask then leaves out the arms' layer; the VR hands are moved to layer 23.
 
 ### Riding and holding
-- `VRPlayerControl.canUpdateMovement` is false while pushing a sled or flying the glider. The glider hangs at
-  `char_Hips/VRGliderPos` (`PlayerHangGliderAction.pickupGlider` zeroes its local pose), the sled from
+- `VRPlayerControl.canUpdateMovement` is false while pushing a sled or flying the glider. The sled hangs from
   `char_Spine2/sledHingeJoint`: turning the body with the head turns the sled, so the body is left alone then.
+- The glider: flat-screen holds it in the right hand (`rightHandHeld`, local rotation Euler(180, 0, 0)) and its
+  animations grip the bar there; VR moves it to `char_Hips/VRGliderPos` for your own hands (`pickupGlider`, and
+  `Update` sets its tilt every frame). With the body's arms animated, GliderGrip puts it back in the hand.
+- Glider flight (`playerAnimatorControl.HandleGliderControl`): steering turns the player at once, but the velocity only
+  slowly follows, hardly at all at the 40 speed cap: it slid 10-35° sideways after turns. GliderGrip turns the
+  horizontal velocity to the heading (0.4 s).
+- Climbing with the climbing axe (`cliffClimb`) is no scene: the game sets `onRope` and root motion, no ghost mode.
 - Developer mode (`developermodeon` on the title screen; F1 opens the console) makes the glider attach backwards in
   saves. It's vanilla, not the mods; use DevCheats for testing instead.
 
@@ -225,10 +239,11 @@ scripts/install.sh VrTweaks        # build and copy into the game (fails while t
 
 ## Where things stand (December 2026)
 
-- Latest release: **v1.1.0** (`3a42070`). On `main` since then, unreleased: DevCheats (`7ab2953`) and VrTweaks
-  `134604f` (sled and glider view and arms, filling a pot in first person, the body after a rehost). VrTweaks still
-  says 1.1.0; the next release would be 1.2.0.
-- Not yet tested in the game: the rehost fix, filling a pot, the riding view and arms, DevCheats.
+- Latest release: **v1.1.0** (`3a42070`). On `main` since then, unreleased: DevCheats, and VrTweaks: sled and
+  glider view and arms, the glider in the hands and its flight path, filling a pot and hard landings in first person,
+  the body after a rehost, the rebreather, scene ends, the pause menu button, climbing, the arms with the mat open.
+  VrTweaks still says 1.1.0; the next release would be 1.2.0.
+- Not yet tested in the game: the rehost fix, DevCheats.
 - Open: in multiplayer, tennis balls sometimes can't be dropped or thrown. `Patches/DropThrowDiagnostics.cs`
   (temporary, `DropThrow:` log lines) is in to find out why. Remove it once solved, and keep it out of releases.
 - Dropped: smooth physical crouch (tried, removed in `742ff25`).

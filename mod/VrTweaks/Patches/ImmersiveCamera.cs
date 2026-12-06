@@ -99,7 +99,24 @@ namespace VrTweaks
                 harmony.Patch(fillPot, prefix: new HarmonyMethod(typeof(ImmersiveCamera), nameof(FillPotPrefix)));
         }
 
-        private static bool _fillingPot;
+        private static bool _fillingPot, _landingHard;
+
+        /// <summary>
+        /// A hard landing (a fall that hurts): the character crouches from the blow for a moment (the base layer's
+        /// "landHeavy" state). No theatre in vanilla VR: the body crouched away from the view, which stayed at your
+        /// headset. With knockdowns set to first person it plays as filling a pot does: the view pinned to the head,
+        /// the body shown, the arms animated; until the state is over.
+        /// </summary>
+        private static bool LandingHard()
+        {
+            var anim = LocalPlayer.AnimControl;
+            var animator = LocalPlayer.Animator;
+            bool now = anim && animator
+                       && (animator.GetCurrentAnimatorStateInfo(0).shortNameHash == anim.landHeavyHash
+                           || (animator.IsInTransition(0) && animator.GetNextAnimatorStateInfo(0).shortNameHash == anim.landHeavyHash));
+            if (!now) _landingHard = false;
+            return now;
+        }
 
         /// <summary>
         /// Filling a pot (or a water skin) at the water: no theatre in vanilla VR (unlike drinking), the view just stays
@@ -207,7 +224,8 @@ namespace VrTweaks
         /// <summary>
         /// Knocked down outside ghost mode (the case set to vanilla's view), riding the turtle shell, pulling a sled,
         /// holding or flying the hang glider, with the body drawn: the arms play the animation instead of reaching for
-        /// the controllers (HandednessPatch; filling a pot too, body drawn or not), and the body stays where it stood
+        /// the controllers (HandednessPatch; filling a pot too, body drawn or not; the glider goes into the hands:
+        /// GliderGrip). Except carrying the glider on foot (<see cref="CarryingGlider"/>), the body stays where it stood
         /// instead of following your head (BodyPlacement), its head drawn once clear of your eyes (PlayerBody). Body
         /// not drawn: all as vanilla.
         /// </summary>
@@ -217,7 +235,7 @@ namespace VrTweaks
             {
                 var vr = LocalPlayer.vrPlayerControl;
                 if (!vr || vr.useGhostMode) return false;
-                if (_fillingPot) return true; // a first-person scene without ghost mode: the body is shown either way
+                if (_fillingPot || _landingHard) return true; // first-person scenes without ghost mode: the body is shown either way
                 if (!PlayerBody.Drawn) return false;
                 if (KnockedDown(vr)) return true;
                 // Riding (or holding the glider, which leaves the hands nothing else to do), in the world only: the
@@ -226,6 +244,19 @@ namespace VrTweaks
                 var inventory = LocalPlayer.Inventory;
                 bool world = inventory && inventory.CurrentView == TheForest.Items.Inventory.PlayerInventory.PlayerViews.World;
                 return world && ((anim && (anim.doShellRideMode || anim.holdingGlider)) || Riding());
+            }
+        }
+
+        /// <summary>
+        /// Holding the hang glider on foot (not flying): you walk about as usual, so the body follows you as usual
+        /// (only its arms are animated, holding the glider).
+        /// </summary>
+        public static bool CarryingGlider
+        {
+            get
+            {
+                var anim = LocalPlayer.AnimControl;
+                return anim && anim.holdingGlider && !anim.flyingGlider;
             }
         }
 
@@ -419,7 +450,19 @@ namespace VrTweaks
             var vr = LocalPlayer.vrPlayerControl;
             UpdateKnockdown(vr);
             bool ghost = vr && vr.useGhostMode;
-            if (!ghost && !HeadPin.On && Riding()) HeadPin.Start(Riding, anchorSkeleton: false);
+            if (!ghost && !HeadPin.On && Is(Immersive, Case.Knockdown) && LandingHard())
+            {
+                _landingHard = true;
+                BodyView.Show();
+                HeadPin.Start(LandingHard);
+            }
+            if (!ghost && !HeadPin.On && Riding())
+            {
+                // Landing, the view goes back to the standing character's head (in flight it was at the head of the
+                // body lying under the glider).
+                var anim = LocalPlayer.AnimControl;
+                HeadPin.Start(Riding, anchorSkeleton: false, recentreAtEnd: anim && anim.flyingGlider);
+            }
             HeadPin.Tick();
             // The pin ends with ghost mode, or later for scenes that outlast it (hanging: the game ends ghost mode
             // while the player still hangs).
@@ -448,6 +491,7 @@ namespace VrTweaks
                 _sceneCase = _case;
             }
             _wasGhost = active;
+            HeadPin.ContinueNow(); // a view released this frame continues now that the rig is reset
         }
     }
 }

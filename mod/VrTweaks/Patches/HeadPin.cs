@@ -14,11 +14,12 @@ namespace VrTweaks
     ///
     /// A scene (<see cref="On"/>) may pin the view only part of the time (<c>pinWhile</c>, e.g. climbing: only getting
     /// on and off the rope); in between the headset tracks horizontally, the height stays the head's. When the view is
-    /// released, it continues from where the pinned view was (same heading, same spot), so it doesn't jump.
+    /// released, it continues from where the pinned view was (same heading, same spot), so it doesn't jump; when the
+    /// scene ends, the character then turns to face the view (<see cref="TurnPlayerToView"/>).
     /// </summary>
     internal static class HeadPin
     {
-        private static bool _on, _engaged;
+        private static bool _on, _engaged, _recentre;
         private static Transform _rig;
         private static Vector3 _rigLocalPosition;
         private static Quaternion _rigLocalRotation;
@@ -62,7 +63,12 @@ namespace VrTweaks
         /// Hang the skeleton on the body as in flat-screen (scenes); false: leave it where VR has it (riding a sled or the
         /// glider: the game places what hangs from it, e.g. the glider at the hips, for VR's skeleton).
         /// </param>
-        public static void Start(System.Func<bool> keepWhile = null, System.Func<bool> pinWhile = null, bool anchorSkeleton = true)
+        /// <param name="recentreAtEnd">
+        /// When it ends, put the view at the character's head point, facing where the character faces (after a flight
+        /// the head was far from where the standing character's is), instead of carrying on from the pinned view.
+        /// </param>
+        public static void Start(System.Func<bool> keepWhile = null, System.Func<bool> pinWhile = null, bool anchorSkeleton = true,
+                                 bool recentreAtEnd = false)
         {
             if (_on) return;
             var vr = LocalPlayer.vrPlayerControl;
@@ -70,6 +76,7 @@ namespace VrTweaks
             _keepWhile = keepWhile;
             _pinWhile = pinWhile;
             _rig = vr.VRCameraRig;
+            _recentre = recentreAtEnd;
             FollowHead = false;
             if (anchorSkeleton) AnchorSkeletonToBody();
             _on = true;
@@ -83,6 +90,7 @@ namespace VrTweaks
             RestoreSkeleton();
             _keepWhile = _pinWhile = null;
             FollowHead = false;
+            _recentre = false;
             _on = false;
         }
 
@@ -99,9 +107,11 @@ namespace VrTweaks
             SetPositionalTracking(true);
             _on = _engaged = false;
             _continueFrom = null;
+            _turnBody = false;
             _rig = null;
             _keepWhile = _pinWhile = null;
             FollowHead = false;
+            _recentre = false;
             _joints = _jointsParent = null;
             _jointsConstraint = null;
         }
@@ -128,14 +138,16 @@ namespace VrTweaks
             _yawCorrection = Quaternion.Euler(0f, -Heading(Quaternion.Inverse(_rig.rotation) * LocalPlayer.MainCamTr.rotation), 0f);
             _smoothing = false;
             _smoothedFrame = -1;
+            _shown = false;
             SetPositionalTracking(false);
             Camera.onPreCull += Pin;
             _engaged = true;
         }
 
         /// <summary>
-        /// Back to headset tracking: the rig's own pose back, then (next frame, once the headset's position is tracked
-        /// again) turned and moved so the view continues from where the pinned view was. Within a scene (released only
+        /// Back to headset tracking: the rig's own pose back, then turned and moved so the view continues from where the
+        /// pinned view was: right away (<see cref="ContinueNow"/>, once the scene's end has reset the rig) and again
+        /// next frame, once the headset's position is tracked again (<see cref="ContinueView"/>). Within a scene (released only
         /// for a while, e.g. on the rope) the height stays the head's (<see cref="HoldHeight"/>); when the scene ends,
         /// normal tracking.
         /// </summary>
@@ -150,11 +162,34 @@ namespace VrTweaks
                 Camera.onPreCull += HoldHeight;
             }
             var eye = LocalPlayer.MainCamTr;
-            if (eye && LocalPlayer.Transform)
+            var player = LocalPlayer.Transform;
+            if (eye && player)
             {
-                // Relative to the player: the scene may teleport the player right after (dying: into the cave).
-                _continueFrom = LocalPlayer.Transform.InverseTransformPoint(eye.position);
-                _continueHeading = Mathf.DeltaAngle(LocalPlayer.Transform.eulerAngles.y, Heading(eye.rotation));
+                // The view as last shown. Not the eye as it is now: the rig was placed in the world right before the
+                // last render, and what it hangs from may have moved since. Unless the player was teleported since
+                // (dying: into the cave): then where the eye is now.
+                var from = eye.position;
+                float heading = Heading(eye.rotation);
+                bool asShown = _shown && (player.position - _shownPlayerPosition).sqrMagnitude < 9f;
+                if (asShown)
+                {
+                    from = _shownPosition;
+                    heading = _shownHeading;
+                }
+                var vr = LocalPlayer.vrPlayerControl;
+                _turnBody = sceneEnds;
+                if (sceneEnds && _recentre && vr && vr.VRCameraOrigin)
+                {
+                    from = vr.VRCameraOrigin.position;
+                    heading = player.eulerAngles.y;
+                    _turnBody = false;
+                }
+                // In the world, and relative to the player in case the scene teleports the player right after.
+                _continueWorldFrom = from;
+                _continueWorldHeading = heading;
+                _continuePlayerAt = player.position;
+                _continueFrom = player.InverseTransformPoint(from);
+                _continueHeading = Mathf.DeltaAngle(player.eulerAngles.y, heading);
                 _continueFrame = Time.frameCount;
             }
             SetPositionalTracking(true);
@@ -194,20 +229,73 @@ namespace VrTweaks
         }
 
         private static Vector3? _continueFrom;
-        private static float _continueHeading;
+        private static Vector3 _continueWorldFrom, _continuePlayerAt;
+        private static float _continueHeading, _continueWorldHeading;
         private static int _continueFrame;
+        private static bool _turnBody;
 
-        private static void ContinueView()
+        /// <summary>
+        /// In the frame the view was released, after the scene's end has put the rig back (ImmersiveCamera): the view
+        /// continues right away. Left for the next frame, the restored rig was shown for a frame facing where you looked
+        /// before the scene, and the game's room-scale code (VRPlayerControl.RoomScaleCameraAlign, in LateUpdate) turned
+        /// the player to that view if it was over 105° from the character: the view then carried on turned by as much
+        /// (entering a cave, often about 180°: the passage leaves the character facing back the way it came).
+        /// </summary>
+        public static void ContinueNow()
         {
-            var from = _continueFrom.Value;
-            _continueFrom = null;
+            if (_continueFrom != null && _continueFrame == Time.frameCount) Continue();
+        }
+
+        private static void Continue()
+        {
             var vr = LocalPlayer.vrPlayerControl;
             var player = LocalPlayer.Transform;
             if (!vr || !vr.VRCameraRig || !LocalPlayer.MainCamTr || !player) return;
-            var position = player.TransformPoint(from);
+            // Where it was in the world, unless the player has been teleported since: then where it was on the player.
+            bool teleported = (player.position - _continuePlayerAt).sqrMagnitude > 9f;
+            var position = teleported ? player.TransformPoint(_continueFrom.Value) : _continueWorldFrom;
+            float heading = teleported ? player.eulerAngles.y + _continueHeading : _continueWorldHeading;
             // Safety net: never carry the view far away (it should be within the player's reach).
             if ((position - LocalPlayer.MainCamTr.position).sqrMagnitude > 9f) position = LocalPlayer.MainCamTr.position;
-            AlignView(vr.VRCameraRig, LocalPlayer.MainCamTr, position, player.eulerAngles.y + _continueHeading);
+            AlignView(vr.VRCameraRig, LocalPlayer.MainCamTr, position, heading);
+        }
+
+        /// <summary>The frame after the release: the view once more where it was (now with the headset tracked).</summary>
+        private static void ContinueView()
+        {
+            Continue();
+            _continueFrom = null;
+            bool turnBody = _turnBody;
+            _turnBody = false;
+            var vr = LocalPlayer.vrPlayerControl;
+            if (!vr || !LocalPlayer.MainCamTr) return;
+            if (turnBody) TurnPlayerToView(vr);
+        }
+
+        /// <summary>
+        /// A scene ended: the character turns to face where you look, the view stays. The scene left the character
+        /// facing its own way (out of a cave passage, off a rope), and vanilla turns the player to your view only once
+        /// you look more than 105° away (VRPlayerControl.RoomScaleCameraAlign) or walk; until then the stick moved you
+        /// off to the side in "player" forward mode, and the body faced elsewhere. Turned as RoomScaleCameraAlign does it
+        /// (the player one way, the VR offset back), then the view put back exactly where it was.
+        /// Not while another scene already runs (dying: the drag-away scene starts in the same frame).
+        /// </summary>
+        private static void TurnPlayerToView(VRPlayerControl vr)
+        {
+            var player = LocalPlayer.Transform;
+            var eye = LocalPlayer.MainCamTr;
+            var inventory = LocalPlayer.Inventory;
+            var anim = LocalPlayer.AnimControl;
+            if (_on || vr.useGhostMode || !vr.VROffsetTransform || !eye || !player || (anim && anim.onRope)
+                || !inventory || inventory.CurrentView != TheForest.Items.Inventory.PlayerInventory.PlayerViews.World) return;
+            float heading = Heading(eye.rotation);
+            float turn = Mathf.DeltaAngle(player.eulerAngles.y, heading);
+            if (Mathf.Abs(turn) < 1f) return;
+            var eyeAt = eye.position;
+            player.Rotate(Vector3.up, turn, Space.World);
+            vr.VROffsetTransform.Rotate(Vector3.up, -turn, Space.World);
+            AlignView(vr.VRCameraRig, eye, eyeAt, heading);
+            Plugin.Log.LogInfo($"HeadPin: the character turned {turn:0}° to face where you look");
         }
 
         /// <summary>
@@ -381,7 +469,20 @@ namespace VrTweaks
                 _menuScreenTries = 0;
             }
             _rig.position += eyeAt - cam.transform.position;
+            if (LocalPlayer.Transform)
+            {
+                float heading = Heading(cam.transform.rotation);
+                _shown = true;
+                _shownPosition = eyeAt;
+                _shownHeading = heading;
+                _shownPlayerPosition = LocalPlayer.Transform.position;
+            }
         }
+
+        // The view as last shown by Pin, and where the player was then (see Disengage).
+        private static bool _shown;
+        private static Vector3 _shownPosition, _shownPlayerPosition;
+        private static float _shownHeading;
 
         private static Renderer _menuScreen;
         private static bool _menuScreenLooked;

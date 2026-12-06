@@ -9,8 +9,10 @@ namespace VrTweaks
     /// VR has no Esc: the pause menu is reached through "Options" on the inventory mat. Where the mat can't open
     /// (underwater, hanging in the cave, during animations), there was no way to the menu at all. Flat-screen's Esc opens
     /// the menu there, in the world view outside the survival book, build mode and the dead camera. Here a short press of
-    /// the inventory button opens the pause menu whenever it doesn't open the mat, under the same conditions. (Holding
-    /// the button still opens the quick select.)
+    /// the inventory button opens the pause menu where the mat stays shut for a while (<see cref="MatShutForLong"/>),
+    /// under the same conditions. Not where it is shut only for a moment (mid-jump, wading, drawing the bow): there the
+    /// press does nothing, as in vanilla, rather than surprise you with the menu. (Holding the button still opens the
+    /// quick select.)
     /// </summary>
     [HarmonyPatch(typeof(PlayerInventory))]
     internal static class MenuButtonPatch
@@ -52,14 +54,85 @@ namespace VrTweaks
         {
             if (!ForestVR.Enabled || _inventoryUp == null || __instance != LocalPlayer.Inventory || !_inventoryUp()) return true;
             if (__instance.CurrentView == PlayerInventory.PlayerViews.Inventory || (LocalPlayer.Stats && LocalPlayer.Stats.Dead)) return true;
-            var water = AirHud.WaterVizNow();
-            bool hanging = LocalPlayer.AnimControl && LocalPlayer.AnimControl.upsideDown;
-            if (!(water && water.InWater) && !hanging) return true;
+            if (!Underwater() && !Hanging()) return true; // wading: the game's "no inventory in water" hint
             _redirected = true; // the game counted this as a toggle: open the menu without the toggle check
             return false;
         }
 
         private static bool _redirected;
+
+        private static readonly System.Collections.Generic.List<Behaviour> Unblurred = new System.Collections.Generic.List<Behaviour>();
+        private static bool _blurSearched;
+
+        /// <summary>
+        /// Every frame. The VR pause menu is a screen in the world, seen through the eye camera: opened underwater, the
+        /// camera's underwater blur covered it too (flat-screen's menu is drawn over the blurred view). While the menu is
+        /// open, the eye camera's blur and underwater effects are off; back on as they were when it closes.
+        /// </summary>
+        public static void UpdateMenuBlur()
+        {
+            if (!ForestVR.Enabled) return;
+            var inventory = LocalPlayer.Inventory;
+            var cam = LocalPlayer.MainCam;
+            bool paused = inventory && inventory.CurrentView == PlayerInventory.PlayerViews.Pause;
+            if (paused && cam)
+            {
+                foreach (var b in cam.GetComponentsInChildren<Behaviour>())
+                    if (b && b.enabled && IsBlur(b) && !Unblurred.Contains(b))
+                    {
+                        b.enabled = false;
+                        Unblurred.Add(b);
+                        Plugin.Log.LogInfo($"MenuButton: {b.GetType().Name} on {b.name} off while the menu is open");
+                    }
+                if (!_blurSearched && Unblurred.Count == 0 && AirHud.WaterVizNow() is WaterViz water && water && water.InWater)
+                {
+                    // Underwater and nothing found: say what the camera has, to find the effect.
+                    var names = new System.Collections.Generic.List<string>();
+                    foreach (var b in cam.GetComponentsInChildren<Behaviour>())
+                        if (b && b.enabled) names.Add($"{b.GetType().Name} ({b.name})");
+                    Plugin.Log.LogInfo($"MenuButton: no blur found on the eye camera; it has: {string.Join(", ", names.ToArray())}");
+                }
+                _blurSearched = true;
+            }
+            else
+            {
+                _blurSearched = false;
+                if (Unblurred.Count == 0) return;
+                foreach (var b in Unblurred)
+                    if (b) b.enabled = true;
+                Unblurred.Clear();
+            }
+        }
+
+        private static bool IsBlur(Behaviour b)
+        {
+            var name = b.GetType().Name;
+            return name.IndexOf("Blur", System.StringComparison.OrdinalIgnoreCase) >= 0
+                   || name.IndexOf("UnderWater", System.StringComparison.OrdinalIgnoreCase) >= 0;
+        }
+
+        /// <summary>Swimming or diving (not wading: the game counts any water over the waist as "in water").</summary>
+        private static bool Underwater()
+        {
+            var water = AirHud.WaterVizNow();
+            var anim = LocalPlayer.AnimControl;
+            var fp = LocalPlayer.FpCharacter;
+            return water && water.InWater && ((anim && anim.swimming) || (fp && fp.Diving));
+        }
+
+        private static bool Hanging() => LocalPlayer.AnimControl && LocalPlayer.AnimControl.upsideDown;
+
+        /// <summary>
+        /// The mat can't open, and won't for a while: a scene or scripted action, on a rope or a climbing wall, steering
+        /// the raft, swimming or diving, hanging upside down.
+        /// </summary>
+        private static bool MatShutForLong()
+        {
+            var vr = LocalPlayer.vrPlayerControl;
+            var anim = LocalPlayer.AnimControl;
+            return (vr && vr.useGhostMode) || HeadPin.On || Underwater() || Hanging()
+                   || (anim && (anim.useRootMotion || anim.onRope || anim.cliffClimb || anim.endGameCutScene || anim.blockInventoryOpen));
+        }
 
         [HarmonyPatch("Update")]
         [HarmonyPostfix]
@@ -76,6 +149,7 @@ namespace VrTweaks
             // The game's own Update ran first: if the press opened the mat (or anything else), the view isn't the world.
             if (__instance.CurrentView != PlayerInventory.PlayerViews.World) return;
             if (!redirected && Time.realtimeSinceStartup - _inventoryToggledTime(__instance) < 0.5f) return; // the mat just closed
+            if (!redirected && !MatShutForLong()) return;
             // Flat-screen's conditions for Esc.
             if ((LocalPlayer.Create && LocalPlayer.Create.CreateMode) || (LocalPlayer.PlayerDeadCam && LocalPlayer.PlayerDeadCam.activeSelf) ||
                 __instance.QuickSelectGamepadSwitch)

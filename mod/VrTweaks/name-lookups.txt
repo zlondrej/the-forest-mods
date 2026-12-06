@@ -7,6 +7,7 @@ VRThrowable::ThrowProjectile
 ?TheForest.Utils.LocalPlayer::WaterViz
 ?TheForest.Utils.Input::VRThrowInput
 playerAnimatorControl::Update
+playerAnimatorControl::HandleGliderControl
 VRTheatreController::Update
 VRTheatreController::steppedMode
 VRTheatreController::storeVrOffsetPos
@@ -59,3 +60,5 @@ playerHitReactions::enableExplodeCamera
 PlayerFillPotAction::doFillPotRoutine
 ?TheForest.Utils.Input::GetDropInput
 VRThrowable::MinThrowVelocity
+PlayerHangGliderAction::Update
+PlayerHangGliderAction::pickupGlider
